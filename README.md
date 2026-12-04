@@ -135,11 +135,17 @@ The result is a set of portraits that feel authentic to Escape from Tarkov while
 
 ## Compatibility
 
-- Compatible with all SPT 4.0.x versions
+- Compatible with SPT 4.1.x (tested target: 4.1.6). Version 1.0.x of this mod is for SPT 4.0.x.
 - Portrait replacement only
 - No gameplay changes
 - Safe to add or remove from existing profiles
 - Works with existing trader progression
+
+---
+
+## Building from source
+
+Requires the .NET 10 SDK. Run `dotnet build -c Release`; the ready-to-install zip is written to `dist/VanillaTradersRework-<version>.zip`.
 
 ---
 

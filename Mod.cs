@@ -1,53 +1,57 @@
 using System.Reflection;
+using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Routers;
-using SPTarkov.Server.Core.Services;
 using IOPath = System.IO.Path;
 
 namespace VanillaTradersRework;
 
+// SPT 4.1: DatabaseService was removed (inject the TradersTable directly),
+// IOnLoad.OnLoad() became OnLoadAsync(CancellationToken), and logging goes through ISptLogger.
 [Injectable(TypePriority = OnLoadOrder.TraderRegistration + 999)]
-public class Mod(DatabaseService _db, ImageRouter _imageRouter) : IOnLoad
+public class Mod(ISptLogger<Mod> logger, TradersTable traders, ImageRouter imageRouter) : IOnLoad
 {
     private readonly string _modAvatarPath = IOPath.Combine(
         IOPath.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!,
         "avatars"
     );
 
-    public Task OnLoad()
+    public Task OnLoadAsync(CancellationToken cancellationToken)
     {
-        // 1. Verifica se a pasta de avatares do mod existe
         if (!Directory.Exists(_modAvatarPath))
         {
-            Console.WriteLine($"[VanillaTradersRework] Pasta de avatares não encontrada: {_modAvatarPath}");
+            logger.Warning($"[VanillaTradersRework] Avatars folder not found: {_modAvatarPath}");
             return Task.CompletedTask;
         }
 
-        // 2. Itera sobre cada trader registrado no banco de dados
-        foreach (var (traderId, trader) in _db.GetTraders())
+        var replaced = 0;
+        foreach (var (_, trader) in traders)
         {
-            // 3. Pega o nome do arquivo da URL original do avatar (ex: "59b91ca086f77469a81232e4.jpg")
-            var originalAvatarFileName = IOPath.GetFileName(trader.Base.Avatar);
+            var avatarUrl = trader.Base?.Avatar;
+            if (string.IsNullOrEmpty(avatarUrl))
+            {
+                continue;
+            }
 
-            // 4. Constrói o caminho para a sua imagem personalizada
-            var customAvatarPath = IOPath.Combine(_modAvatarPath, originalAvatarFileName);
-
-            // 5. Se a sua imagem existir, registra a substituição
+            // e.g. "/files/trader/avatar/59b91ca086f77469a81232e4.jpg" -> "59b91ca086f77469a81232e4.jpg"
+            var customAvatarPath = IOPath.Combine(_modAvatarPath, IOPath.GetFileName(avatarUrl));
             if (File.Exists(customAvatarPath))
             {
-                var originalAvatarUrlWithoutExtension = trader.Base.Avatar.Split('.').First();
-                _imageRouter.AddRoute(originalAvatarUrlWithoutExtension, customAvatarPath);
-               // Console.WriteLine($"[VanillaTradersRework] Avatar substituído para: {trader.Base.Name}");
+                // The image router matches on the URL without its extension.
+                var dot = avatarUrl.LastIndexOf('.');
+                var routeKey = dot > 0 ? avatarUrl[..dot] : avatarUrl;
+                imageRouter.AddRoute(routeKey, customAvatarPath);
+                replaced++;
             }
             else
             {
-                Console.WriteLine($"[VanillaTradersRework] Avatar personalizado não encontrado para: {trader.Base.Name}");
+                logger.Debug($"[VanillaTradersRework] No custom avatar for: {trader.Base?.Name}");
             }
         }
 
-        Console.WriteLine("[VanillaTradersRework] Mod carregado com sucesso.");
+        logger.Success($"[VanillaTradersRework] Loaded, replaced {replaced} trader avatars.");
         return Task.CompletedTask;
     }
 }
