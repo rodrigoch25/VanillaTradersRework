@@ -1,33 +1,21 @@
 using SPTarkov.Server.Core.Models.Spt.Mod;
+using Range = SemanticVersioning.Range;
+using Version = SemanticVersioning.Version;
 
 namespace VanillaTradersRework;
 
-public record ModMetadata : AbstractModMetadata
+// SPT 4.1 replaced the AbstractModMetadata record with the IModMetadata interface.
+public sealed class ModMetadata : IModMetadata
 {
-    public override string ModGuid { get; init; } =
-        "com.ricardoschurhaus.vanillatradersrework";
-
-    public override string Name { get; init; } =
-        "Vanilla Traders Rework";
-
-    public override string Author { get; init; } =
-        "Ricardo Schurhaus";
-
-    public override SemanticVersioning.Version Version { get; init; } =
-        new(1, 0, 2);
-
-    public override string Url { get; init; } = "";
-
-    public override string License { get; init; } = "MIT";
-
-    public override SemanticVersioning.Range SptVersion { get; init; } =
-        new("~4.0.0");
-
-    public override List<string> Contributors { get; init; } = new();
-
-    public override List<string> Incompatibilities { get; init; } = new();
-
-    public override Dictionary<string, SemanticVersioning.Range> ModDependencies { get; init; } = new();
-
-    public override bool? IsBundleMod { get; init; } = false;
+    public string ModGuid { get; init; } = "com.ricardoschurhaus.vanillatradersrework";
+    public string Name { get; init; } = "Vanilla Traders Rework";
+    public string Author { get; init; } = "Ricardo Schurhaus";
+    public List<string>? Contributors { get; init; }
+    public Version Version { get; init; } = new("1.1.0");
+    public Range SptVersion { get; init; } = new("~4.1.0");
+    public bool HasPrepatcher { get; init; } = false;
+    public List<string>? Incompatibilities { get; init; }
+    public Dictionary<string, Range>? ModDependencies { get; init; }
+    public string? Url { get; init; } = "https://github.com/MrChurros/VanillaTradersRework";
+    public string License { get; init; } = "MIT";
 }

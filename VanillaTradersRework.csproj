@@ -1,44 +1,41 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <Company>Ricardo Schurhaus</Company>
     <AssemblyName>VanillaTradersRework</AssemblyName>
     <RootNamespace>VanillaTradersRework</RootNamespace>
-    <DistDir>dist</DistDir>
-    <ZipDir>$(DistDir)\zip</ZipDir>
-    <ModDir>$(ZipDir)\SPT\user\mods\$(MSBuildProjectName)</ModDir>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DistDir>$(MSBuildProjectDirectory)/dist</DistDir>
+    <ZipDir>$(DistDir)/zip</ZipDir>
+    <ModDir>$(ZipDir)/SPT/user/mods/$(MSBuildProjectName)</ModDir>
   </PropertyGroup>
 
+  <!-- SPT 4.1 publishes its server libraries as SPTushonka.* (assemblies and namespaces are still SPTarkov.*). -->
   <ItemGroup>
-    <PackageReference Include="SPTarkov.Server.Core" Version="4.0.0" />
-    <PackageReference Include="SPTarkov.DI" Version="4.0.0" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="4.1.6" ExcludeAssets="runtime" />
+    <PackageReference Include="SPTushonka.DI" Version="4.1.6" ExcludeAssets="runtime" />
+    <PackageReference Include="SPTushonka.Common" Version="4.1.6" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <ItemGroup>
-    <AvatarFiles Include="avatars\**\*" />
+    <AvatarFiles Include="avatars/**/*" />
   </ItemGroup>
 
-  <Target Name="CleanDist" BeforeTargets="Build">
-    <Exec Command="powershell -Command &quot;if (Test-Path 'dist') { Remove-Item -Recurse -Force 'dist' -ErrorAction SilentlyContinue }&quot;" />
-  </Target>
-
+  <!-- Cross-platform packaging (no PowerShell needed): dist/zip/SPT/user/mods/VanillaTradersRework -->
   <Target Name="BuildDist" AfterTargets="Build">
-    <MakeDir Directories="$(ModDir)" />
-    <MakeDir Directories="$(ModDir)\avatars" />
-
-    <!-- DLL -->
+    <RemoveDir Directories="$(DistDir)" />
+    <MakeDir Directories="$(ModDir)/avatars" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDir)" />
-
-    <!-- Avatars -->
-    <Copy SourceFiles="@(AvatarFiles)" DestinationFolder="$(ModDir)\avatars\%(RecursiveDir)" />
+    <Copy SourceFiles="@(AvatarFiles)" DestinationFolder="$(ModDir)/avatars/%(RecursiveDir)" />
   </Target>
 
   <Target Name="Zip" AfterTargets="BuildDist" Condition="'$(Configuration)' == 'Release'">
-    <Exec Command="powershell -Command &quot;Compress-Archive -Path '$(ZipDir)\*' -DestinationPath '$(DistDir)\$(MSBuildProjectName)-$(Version).zip' -Force&quot;" />
+    <ZipDirectory SourceDirectory="$(ZipDir)" DestinationFile="$(DistDir)/$(MSBuildProjectName)-$(Version).zip" Overwrite="true" />
   </Target>
 
 </Project>
